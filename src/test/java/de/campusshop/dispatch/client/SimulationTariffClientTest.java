@@ -1,12 +1,17 @@
 package de.campusshop.dispatch.client;
 
+import de.campusshop.dispatch.mapper.ManifestMapper;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SimulationTariffClientTest {
 
     private final SimulationTariffClient client = new SimulationTariffClient();
+
+
+    private static final String TARIFF_URL = "http://localhost:8082";
 
     @Test
     void matchesTheReferenceCatalog() {
@@ -39,6 +44,4 @@ class SimulationTariffClientTest {
         assertThat(client.findTariff("TRF-1.0")).isEmpty();
         assertThat(client.findTariff("TRF-abc")).isEmpty();
     }
-
-
 }

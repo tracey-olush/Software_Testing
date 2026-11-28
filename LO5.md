@@ -83,7 +83,7 @@ jobs finishing without reported failures.
 
 
 The pipeline completed in approximately 3 minutes and 46 seconds and generated two report artifacts. The test reports 
-recorded 120 tests with no failures, errors or skipped tests. Additionally, the JaCoCo and PIT reports provide evidence 
+recorded 128 tests with no failures, errors or skipped tests. Additionally, the JaCoCo and PIT reports provide evidence 
 of the coverage and effectiveness of the automated test suite.
 
 ![img.png](img.png)

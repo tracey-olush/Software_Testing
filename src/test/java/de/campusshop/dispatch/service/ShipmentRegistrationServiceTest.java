@@ -12,12 +12,20 @@ import de.campusshop.dispatch.repository.ManifestArchive;
 import de.campusshop.dispatch.repository.ManifestKeys;
 import de.campusshop.dispatch.repository.ShipmentRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -122,21 +130,42 @@ class ShipmentRegistrationServiceTest {
 
     }
 
+
     @Test
     void failedIndexWriteRemovesTheArchivedManifest() {
-        when(tariffClient.findTariff("TRF-1")).thenReturn(Optional.of(new Tariff("TRF-1", "Textile Road",
-                new BigDecimal("4.50"), new BigDecimal("1.20"), new BigDecimal("0.10"))));
-        when(tariffClient.findTariff("TRF-2")).thenReturn(Optional.of(new Tariff("TRF-2", "Textile Road",
-                new BigDecimal("6.0"), new BigDecimal("2.00"), new BigDecimal("0.15"))));
+        when(tariffClient.findTariff("TRF-1")).thenReturn(Optional.of(
+                new Tariff("TRF-1", "Textile Road",
+                        new BigDecimal("4.50"),
+                        new BigDecimal("1.20"),
+                        new BigDecimal("0.10"))));
 
-        doThrow(new RuntimeException("Failed")).when(shipments).put(any(ShipmentItem.class));
+        when(tariffClient.findTariff("TRF-2")).thenReturn(Optional.of(
+                new Tariff("TRF-2", "Textile Road",
+                        new BigDecimal("6.0"),
+                        new BigDecimal("2.00"),
+                        new BigDecimal("0.15"))));
 
-        assertThatThrownBy(() -> service.register(manifest, raw)).isInstanceOf(RuntimeException.class);
-        ArgumentCaptor<String> archiveCaptorKey = ArgumentCaptor.forClass(String.class);
+        RuntimeException persistenceFailure =
+                new RuntimeException("DynamoDB unavailable");
 
-        verify(archive).archive(archiveCaptorKey.capture(), eq(raw));
-        verify(archive).remove(archiveCaptorKey.getValue());
+        doThrow(persistenceFailure)
+                .when(shipments).put(any(ShipmentItem.class));
+
+        assertThatThrownBy(() -> service.register(manifest, raw))
+                .isSameAs(persistenceFailure);
+
+        ArgumentCaptor<String> keyCaptor =
+                ArgumentCaptor.forClass(String.class);
+
+        verify(archive).archive(keyCaptor.capture(), eq(raw));
+
+        String manifestKey = keyCaptor.getValue();
+
+        verify(archive).remove(manifestKey);
+
+        verify(shipments).put(any(ShipmentItem.class));
     }
+
 
     @Test
     void numbersParcelsFromOneInManifestOrder() {
@@ -191,4 +220,106 @@ class ShipmentRegistrationServiceTest {
         verifyNoInteractions(tariffClient);
         verify(shipments, never()).put(any());
     }
+
+
+
+    @Test
+    void cleanupFailureDuringPersistenceFailureIsPropagated() {
+        when(tariffClient.findTariff("TRF-1")).thenReturn(Optional.of(
+                new Tariff("TRF-1", "Textile Road",
+                        new BigDecimal("4.50"),
+                        new BigDecimal("1.20"),
+                        new BigDecimal("0.10"))));
+
+        when(tariffClient.findTariff("TRF-2")).thenReturn(Optional.of(
+                new Tariff("TRF-2", "Textile Road",
+                        new BigDecimal("6.0"),
+                        new BigDecimal("2.00"),
+                        new BigDecimal("0.15"))));
+
+        RuntimeException persistenceFailure =
+                new RuntimeException("DynamoDB unavailable");
+
+        RuntimeException cleanupFailure =
+                new RuntimeException("S3 cleanup failed");
+
+        doThrow(persistenceFailure)
+                .when(shipments).put(any(ShipmentItem.class));
+
+        doThrow(cleanupFailure)
+                .when(archive).remove(anyString());
+
+        assertThatThrownBy(() -> service.register(manifest, raw))
+                .isSameAs(cleanupFailure);
+
+        verify(archive).archive(anyString(), eq(raw));
+        verify(shipments).put(any(ShipmentItem.class));
+        verify(archive).remove(anyString());
+    }
+
+    @Tag("known-defect")
+    @Test
+    void concurrentDuplicateRegistrationsAllowOnlyOneRegistration() throws Exception {
+        CountDownLatch bothChecksReached = new CountDownLatch(2);
+        CountDownLatch releaseChecks = new CountDownLatch(1);
+
+        when(shipments.manifestExists("1345-234r53"))
+                .thenAnswer(invocation -> {
+                    bothChecksReached.countDown();
+
+                    if (!releaseChecks.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Timed out waiting for both checks");
+                    }
+
+                    return false;
+                });
+
+        when(tariffClient.findTariff(anyString())).thenReturn(Optional.of(
+                new Tariff("TRF-1", "Standard",
+                        new BigDecimal("4.50"),
+                        new BigDecimal("1.20"),
+                        new BigDecimal("0.10"))));
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            Future<ShipmentRecord> first =
+                    executor.submit(() -> service.register(manifest, raw));
+
+            Future<ShipmentRecord> second =
+                    executor.submit(() -> service.register(manifest, raw));
+
+            assertThat(bothChecksReached.await(5, TimeUnit.SECONDS))
+                    .as("Both registrations should reach the duplicate check")
+                    .isTrue();
+
+            releaseChecks.countDown();
+
+            int successfulRegistrations = 0;
+            int duplicateRejections = 0;
+
+            for (Future<ShipmentRecord> result : List.of(first, second)) {
+                try {
+                    result.get(5, TimeUnit.SECONDS);
+                    successfulRegistrations++;
+                } catch (ExecutionException exception) {
+                    if (exception.getCause() instanceof DuplicateManifestException) {
+                        duplicateRejections++;
+                    } else {
+                        throw exception;
+                    }
+                }
+            }
+
+            assertThat(successfulRegistrations).isEqualTo(1);
+            assertThat(duplicateRejections).isEqualTo(1);
+
+            verify(shipments, times(1)).put(any(ShipmentItem.class));
+
+        } finally {
+            releaseChecks.countDown();
+            executor.shutdownNow();
+        }
+    }
+
 }

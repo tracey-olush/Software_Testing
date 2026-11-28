@@ -19,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -107,6 +109,18 @@ public class ControllerTest {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.errorCode").value("REQUEST_REJECTED"));
     }
+
+
+    @Test
+    void unexpectedRepositoryFailureDuringRetrievalReturns500() throws Exception {
+        when(queries.find("shipment-123"))
+                .thenThrow(new IllegalStateException("Database unavailable"));
+
+        mvc.perform(get("/shipments/{ref}", "shipment-123"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.errorCode").value("INTERNAL_ERROR"));
+    }
+
 }
 
 

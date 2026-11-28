@@ -97,6 +97,28 @@
                     </execution>
                 </executions>
             </plugin>
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.19.1</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses><param>de.campusshop.dispatch.*</param></targetClasses>
+                    <targetTests><param>de.campusshop.dispatch.*</param></targetTests>
+                    <excludedGroups>
+                        <param>system</param>
+                        <param>performance</param>
+                        <param>known-defect</param>
+                    </excludedGroups>
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
 </project>

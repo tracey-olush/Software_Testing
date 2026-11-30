@@ -1,4 +1,5 @@
 # LO4
+Results come from [LO3.md](LO3.md)
 
 ## 4.1 Identifying gaps and omissions
 - Ten LocalStack tests (six DynamoDB and four S3) could not execute because Testcontainers would not run. Thus, the application’s interactions with actual containerised storage services could not be fully verified. Tests using mocked dependencies cannot provide equivalent evidence of real service integration.

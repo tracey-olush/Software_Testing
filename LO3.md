@@ -6,7 +6,7 @@ The testing for Dispatch Manifest Hub followed the test plan established in Sect
 scenario was implemented.
 
 
-**Unit testing (92 tests)** uses JUnit to verify individual classes and their behaviour. Mockito is used to isolate 
+**Unit testing (92 tests)** uses JUnit to verify individual classes and their behaviour. **Mockito** is used to isolate 
 dependencies in service tests, allowing scenarios such as duplicate registration, tariff failures and storage errors 
 to be tested without relying on the actual external services.
 
@@ -26,6 +26,7 @@ during shipment deletion. The **lifecycleTest (1 test)** tests application lifec
 how the system deals with two simultaneous registrations of the same manifest number. The **load test (1)** check whether
 500 requests on 20 threads had 95% assertion. The **negative test** were included within the integration and system tests.
 **PIT tests** where added to the continuous integration pipeline and check whether the tests detect small injected faults.
+(Requirements: 2, 4, 17, 18, 19, 20, 26, 31, 32)
 
 
 Black-box testing techniques like  equivalence partitioning, boundary-value analysis and error guessing were used.
@@ -48,9 +49,9 @@ conditional branches were addressed. Thus, functional coverage is needed alongsi
 without behaving correctly.
 
 #### Functional coverage
-Functional coverage was used to assess whether the tests adequately address the application's specified requirements. 
-Evaluating the different scenarios like successful registration, duplicate manifests, and deletion helps determine 
-whether the system behaves as expected from an external user's perspective. The addition of negative scenarios, like 
+Functional coverage was used to assess whether the tests adequately address the application's specified requirements 
+(1 - 20 and 25 - 32). Evaluating the different scenarios like successful registration, duplicate manifests, and 
+deletion helps determine whether the system behaves as expected from an external user's perspective. The addition of negative scenarios, like 
 malformed requests and missing shipment references, also show that invalid operations produce appropriate responses.
 
 #### Reliability and PIT test

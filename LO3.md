@@ -1,29 +1,31 @@
 # LO3
+Refer to requirements from [LO1.md](LO1.md) and coverage from [JaCoCo.png](JaCoCo.png).
 
 ## 3.1 Range of techniques
-The testing for Dispatch Manifest Hub used a combination of unit, integration and system testing, supported by code 
-coverage analysis using JaCoCo. This followed the test plan established in Section 2, although not every proposed 
+The testing for Dispatch Manifest Hub followed the test plan established in Section 2, although not every proposed 
 scenario was implemented.
 
 
-Unit testing (92 tests) uses JUnit to verify individual classes and their behaviour. Mockito is used to isolate 
+**Unit testing (92 tests)** uses JUnit to verify individual classes and their behaviour. Mockito is used to isolate 
 dependencies in service tests, allowing scenarios such as duplicate registration, tariff failures and storage errors 
 to be tested without relying on the actual external services.
 
 
-Integration testing (36 tests) examines interactions between application components and external dependencies. The unverified
-10 tests were to se LocalStack through Testcontainers: DynamoShipmentRepositoryLocalStackTest (6 tests) verifies 
+**Integration testing (36 tests)** examines interactions between application components and external dependencies. The unverified
+10 tests were to simulate LocalStack through Testcontainers: DynamoShipmentRepositoryLocalStackTest (6 tests) verifies 
 DynamoDB operations, and S3ArchiveLocalStackTest (4 tests) verifies S3 archiving behaviour.
 
 
-System testing (5 tests) evaluates the application through its HTTP interface. SystemHTTPTest (4 tests) completes HTTP 
+**System testing (5 tests)** evaluates the application through its HTTP interface. SystemHTTPTest (4 tests) completes HTTP 
 workflows and includes a load test, while SystemRestTariffTest (1 test) examines the application interacting with the 
 REST tariff service.
 
 
-There are 5 additional tests which focus on fault handling and lifecycle behaviour. RegistrationFaultTest (3 tests) 
-examines registration failure scenarios, LifecycleTest (1 test) tests application lifecycle behaviour, and 
-ShipmentDeleteFaultTest (1 test) examines failure handling during shipment deletion.
+There are additional tests. The **fault inject tests (5 test)** examines registration failure scenarios and failure handling 
+during shipment deletion. The **lifecycleTest (1 test)** tests application lifecycle behaviour. The **concurrency test (1)** checks 
+how the system deals with two simultaneous registrations of the same manifest number. The **load test (1)** check whether
+500 requests on 20 threads had 95% assertion. The **negative test** were included within the integration and system tests.
+**PIT tests** where added to the continuous integration pipeline and check whether the tests detect small injected faults.
 
 
 Black-box testing techniques like  equivalence partitioning, boundary-value analysis and error guessing were used.
@@ -33,7 +35,7 @@ used in tests with malformed JSON, duplicate manifest numbers, unavailable tarif
 references and storage failures.
 
 
-Lastly, JaCoCo was used as a code coverage tool to support white-box testing by  measures instruction, line and branch 
+Lastly, JaCoCo was used as a code coverage tool to support white-box testing by measuring instruction, line and branch 
 coverage. This identifies code that has not been exercised in tests. Mockito supports controlled testing of internal 
 service behaviours by isolating dependencies and verifying the interactions.
 
@@ -51,51 +53,53 @@ Evaluating the different scenarios like successful registration, duplicate manif
 whether the system behaves as expected from an external user's perspective. The addition of negative scenarios, like 
 malformed requests and missing shipment references, also show that invalid operations produce appropriate responses.
 
-#### Reliability
+#### Reliability and PIT test
 The number of successfully run tests and their pass rate were selected to evaluate whether the tests have consistent 
 evidence of correct behaviour. A high pass rate indicates that the tested scenarios produced their expected outcomes.
-Of the 138 tests, 128 ran and all passed. 
+Furthermore, the pit test (mutation) check whether the tests fail when the code is changed in small ways. However, it
+can only cover the faults the PIT injects.
 
 ## 3.3 Testing results
-There was a total of 138 tests. Of those 138, 128 ran successfully and passed giving a 100% pass rate. The remaining 
-10 tests could not execute because Testcontainers could not be resolved in the testing environment. Thus, 92.8% of the 
-planned tests were executed, while 7.2% remained unverified.
+
+| Result                                              | Count       |
+|-----------------------------------------------------|-------------|
+| Total tests                                         | 141         |
+| Executed                                            | 131 (92.9%) |
+| Passed                                              | 130         |
+| Failed                                              | 1           |
+| Not executed (Testcontainers could not be resolved) | 10          |
+
+The concurrentDuplicateRegistrationsAllowOnlyOneRegistration() test failed as it was a known defect and tagged. The application
+allows two users to register the same manifest at the same time, when one should be rejects and other accepted.
 
 
-JaCoCo was used to measure code coverage across the tests and the overall results were:
+JaCoCo [JaCoCo.png](JaCoCo.png):
 
-|   Coverage metric    |      Result |
-|:--------------------:|------------:|
-| Instruction coverage |         96% |
-|   Branch coverage    |        100% |
-|    Line coverage     |       93.5% |
-| Instructions missed  | 65 of 1,705 |
-|   Branches missed    |     0 of 22 |
-|     Lines missed     |   18 of 276 |
+| Metric               | Result                   |
+|----------------------|--------------------------|
+| Instruction coverage | 96% (65 of 1,706 missed) |
+| Branch coverage      | 100% (0 of 22 missed)    |
+| Line coverage        | 93.5% (18 of 276 missed) |
+| Methods missed       | 5 of 104                 |
+| Classes missed       | 1 of 40                  |
 
-The test results and coverage report show that the implemented features were thoroughly tested.
+**Mutation test:** 95% mutation coverage and 99% test strength. [LO5.md](LO5.md).
+
+
+**Load test:** SystemHTTPTest ran 500 requests on 20 threads and the p95 assertion passed
 
 ## 3.4 Evaluate results
-The results show that the tests were very effective. All the 128 tests that run passed showing that the functions tested 
-behave as expected. Furthermore, the JaCoCo measured a 96% instruction coverage and a 100% branch coverage showing the tests
-covered most of the application code and all branches measured.
-
-
-The high instruction and line coverage suggest that relatively little of the application's implementation was left 
-untested. The 100% branch coverage also shows that both outcomes of the measured conditional branches were exercised.
+The results show that all 130 executed tests passed showing that the functions tested 
+behave as expected. The high instruction and line coverage measured by JaCoCo suggest that relatively little of the 
+application's implementation was left untested. The branch coverage also shows that both outcomes of the measured 
+conditional branches were exercised. The PIT results show that the tests check the behaviour of the applications and not 
+just run it.
 
 
 However, 10 tests could not be run as Testcontainers could not be resolved so S3 and DynamoDB integration using local 
-stack could not be tested. This creates a gap in the container-dependent integration scenarios. Though, the remaining 
-tests passed, the non-executed tests mean that not every planned test was verified. This is relevant as mocked 
-repository tests cannot fully demonstrate that the application interacts correctly with the actual containerised storage services.
-
-
-The uncovered AwsClientsConfig class is another limitation. Although the storage integration tests exercise the S3 and 
-DynamoDB implementations, they do not necessarily exercise the application's production AWS client configuration. 
-A focused Spring context test could verify that this configuration loads and creates the expected beans.
-
-
-Overall, the testing results demonstrate a strong level of confidence in the reliability and correctness of the Dispatch 
-Manifest Hub. All 128 tests that could be executed passed, supported by high instruction, branch and line coverage 
-across the majority of the application.
+stack could not be tested. This creates a gap in the container-dependent integration scenarios and are not included in the 
+coverage figures from JaCoCo. This is relevant as mocked repository tests cannot fully demonstrate that the application 
+interacts correctly with the actual containerised storage services. The uncovered AwsClientsConfig class is another 
+limitation. Although the storage integration tests exercise the S3 and DynamoDB implementations, they do not necessarily 
+exercise the application's production AWS client configuration. A focused Spring context test could verify that this 
+configuration loads and creates the expected beans. In addition, there is only one scenario for the load test. 

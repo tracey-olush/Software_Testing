@@ -52,7 +52,7 @@ build-and-test and has a 30-minute timeout. It checks out and sets up java 21 th
 
 ## 5.3 Automate aspects of the testing
 
-| What is automated    | How                                                                                                       | Result                                                         |
+| Automations          | Method                                                                                                    | Result                                                         |
 |----------------------|-----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------|
 | Functional tests     | Unit, integration and system (HTTP) tests run on every push and pull request                              | see 5.4                                                        |
 | Coverage measurement | JaCoCo report generated on each build and uploaded                                                        | 96.2% instruction, 93.5% line, 100% branch                     |

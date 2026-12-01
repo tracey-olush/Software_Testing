@@ -4,14 +4,13 @@ Results come from [LO3.md](LO3.md)
 ## 4.1 Identifying gaps and omissions
 - Ten LocalStack tests (six DynamoDB and four S3) could not execute because Testcontainers would not run. Thus, the application’s interactions with actual containerised storage services could not be fully verified. Tests using mocked dependencies cannot provide equivalent evidence of real service integration.
 - Overall instruction coverage was 96%, but the config package achieved only 58% and the root dispatch package 37%. One class and five methods were also not covered. These areas should be examined to establish whether important behaviour is untested.
-- JaCoCo measures code execution rather than whether tests detect incorrect behaviour. Thus, a high instruction and branch coverage does not establish that the tests identify.
-- Though there was a load test in SystemHTTPTest, a single test provides limited evidence of performance under different workloads. Further testing with varying request volumes and concurrency would have been better.
-- The load test submits requests with unique manifest numbers, and does not vary in volume or concurrency.
+- Only one load test in SystemHTTPTest  provides limited evidence of performance under different workloads. Further testing with varying request volumes and concurrency would have been better.
 - The system HTTP tests use in-memory repositories and a simulated tariff service rather than the actual AWS-backed configuration. These do not verify the complete application operating with S3 and DynamoDB together. Running end-to-end tests against containerised storage services would be better. 
 - The duplicate check and the shipment write are separate operations, so two simultaneous requests with the same manifest number could both pass the check. I tested it with concurrentDuplicateRegistrationsAllowOnlyOneRegistration which is tagged with known defect as it does not pass the check.
+- A delete removes the index item before the S3 object, so an S3 failure orphans the manifest and a retry returns 404.
 
 ## 4.2 Establish target levels
-1.  Have at least 95% instruction and line coverage across application packages. ChargeCalculator and ShipmentRegistrationService, should have 100% instruction coverage due to their importance in calculating charges and registering shipments.
+1. Have at least 95% instruction and line coverage across application packages. ChargeCalculator and ShipmentRegistrationService, should have 100% instruction coverage due to their importance in calculating charges and registering shipments.
 2. Execute all 36 planned integration tests, with 100% passing. S3 archiving and DynamoDB operations should be verified using LocalStack rather than relying exclusively on mocked dependencies. 
 3. Process 500 HTTP requests using 20 concurrent threads, with a 95th percentile response time below 500 ms. 
 4. Verify that invalid requests, missing resources and duplicate manifests produce the expected error responses. External tariff failures should be handled without crashing the application or leaving incomplete registrations. 
@@ -44,6 +43,6 @@ currently untested. Include targeted tests for relevant configuration and error-
 95% coverage target, particularly the 95% line coverage target (first target level) that was not achieved.
 
 
-Introduce tests with varied request volumes and concurrency to strengthen the third target level and increase confidence 
-in performance of the system. In addition, adding more boundary values for ChargeCalculator test would help exceed the 
-fifth target level. 
+Introduce tests with varied request volumes and concurrency and find median and worst to strengthen the third target level and increase confidence 
+in performance of the system. I would also make registration atomic with conditions PutItem and attribute_not_exists to
+make the duplicate check work despite simultaneous writes.

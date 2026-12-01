@@ -31,6 +31,7 @@ public class ChargeCalculatorTest {
         assertThat(calculator.charge(tariff2, new BigDecimal("1.5"))).isEqualByComparingTo("1.02");
         assertThat(calculator.charge(tariff2, new BigDecimal("1.4"))).isEqualByComparingTo("1.01");
         assertThat(calculator.charge(tariff2, new BigDecimal("0.001"))).isEqualByComparingTo("1.00");
+        assertThat(calculator.charge(tariff2, new BigDecimal("2.5"))).isEqualByComparingTo("1.03");
     }
 
     @Test

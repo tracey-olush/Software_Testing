@@ -100,7 +100,11 @@ just run it.
 However, 10 tests could not be run as Testcontainers could not be resolved so S3 and DynamoDB integration using local 
 stack could not be tested. This creates a gap in the container-dependent integration scenarios and are not included in the 
 coverage figures from JaCoCo. This is relevant as mocked repository tests cannot fully demonstrate that the application 
-interacts correctly with the actual containerised storage services. The uncovered AwsClientsConfig class is another 
+interacts correctly with the actual containerised storage services. Thus requirements 10, 11, 12, 13, 14, 15, 16, 27 and 29 are
+only covered using mock tests and in-memory repositories.
+
+
+The uncovered AwsClientsConfig class is another 
 limitation. Although the storage integration tests exercise the S3 and DynamoDB implementations, they do not necessarily 
 exercise the application's production AWS client configuration. A focused Spring context test could verify that this 
 configuration loads and creates the expected beans. In addition, there is only one scenario for the load test. 

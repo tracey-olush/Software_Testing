@@ -1,37 +1,14 @@
 # LO5
 
 ## 5.1 Identify and apply review criteria
-#### ShipmentRegistrationService
-I reviewed ShipmentRegistrationService both manually by tracing the registration sequence and using JaCoCo. I 
-judged it against the following criteria:
-
-**Error handling**: I found that if saving a shipment fails, the service attempts to remove the previously archived manifest. 
-However, if this cleanup also fails, an orphaned manifest could remain in S3 and the exception from the cleanup replaces 
-the original DynamoDB exception.
 
 
-**Data Consistency**: I found that duplicate checking and shipment persistence are separate operations. Simultaneous 
-requests with the same manifest number could both pass the duplicate check before either shipment is saved.
-
-
-**Coverage**: I used JaCoCo and found a 100% instruction and branch coverage. 
-
-After the manual review, I included two automated tests to back up the review with executable evidence. (cleanupFailureDuringPersistenceFailureIsPropagated 
-and concurrentDuplicateRegistrationsAllowOnlyOneRegistration). 
-
-#### Controllers
-I also reviewed the controllers and ProblemReportAdvice both manually, by tracing how each exception type is turned into an HTTP response, and using JaCoCo. I judged it against the following criteria:
-
-**Error handling**: I found the advice maps each expected failure to a specific status and error code. Any other unexpected fails returns a generic 500 with error code = INTERNAL_ERROR.  
-
-
-**Different responsibilities**: I found that the controllers only translate between HTTP and the services, and all error formatting is in one place. That keeps failure behaviour consistent across endpoints, because every unexpected failure takes the same route.
-
-**Coverage**: I used JaCoCo and found a 100% instruction coverage for the controller package. I also check the responses were correct as coverage does not guarantee that. 
-
-After the manual review, I added unexpectedRepositoryFailureDuringRetrievalReturns500 which checks that checks that the API returns 500 with errorCode = INTERNAL_ERROR when IllegalStateException queries are made.
-
-
+|                   Location                    |        Criterion        |                                                                   Finding                                                                   |                                         Test                                         |
+|:---------------------------------------------:|:-----------------------:|:-------------------------------------------------------------------------------------------------------------------------------------------:|:------------------------------------------------------------------------------------:|
+| ShipmentRegistrationService.register, line 58 |       Concurrency       |                    manifestExists then put is not atomic; two requests can both pass the check. no enforced uniqueness.                     |            concurrentDuplicateRegistrationsAllowOnlyOneRegistration fails            |
+|   ShipmentQueryService.delete, lines 57-58    |    Failure handling     | Index item is removed before the S3 object. If archive.remove throws, the item is gone, the retry returns 404 and the manifest is orphaned. | deletePropagatesAnArchiveFailure checks only the exception, not the resulting state  |
+|  InMemoryShipmentRepository.remove, line 49   | Fake-versus-real memory |                    Always returns false, even after removing; DynamoShipmentRepository.remove returns true in that case.                    | InMemoryShipmentRepositoryTest.removeDeletesTheItem does not assert the return value |
+|     ShipmentRegistrationService, line 63      |    Duplicated rules     |                           Manifest key format is built instead of using ManifestKeys.keyFor which can mismatches.                           |    only guarded by an equality assertion in registersArchivesAndIndexesAShipment     |
 
 I applied a similar review approach to other classes, using my findings to find which areas needed more tests.
 

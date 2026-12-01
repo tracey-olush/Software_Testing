@@ -66,12 +66,11 @@ calculation tests compare the calculated parcel charge against an expected value
 - Assertions and verification of dependency interactions help make the internal application behaviour observable during testing.
 - ArgumentCaptor stores which S3 key was achieved thus allows the test to check if the same key was removed after a failure. 
 - JaCoCo was used to measure code coverage by recording which instructions and branches were executed during the 
-testing. (96% instruction, 100% branch) It was only used as a supporting instrument for evaluating the completeness of the tests as coverage does not determine if 
-output was correct.
-
+testing. (96% instruction, 100% branch) It was only used as a supporting instrument for evaluating the completeness of the tests as coverage does not determine if output was correct.
+- Latch-based probe was uses two latches in manifestExists so both threads pause at the duplicate check at the same time, making the race condition repeatable
 
 ## 2.4 Evaluate Instrument
-Captors check that the right key was targeted.
+Captors check that the right key was targeted. The latch-based probe checks the weakness found in the code review and works for the concurrency requirement (32).
 
 
 JaCoCo shows clearly where tests do not reach. However, the report shows a significant cap in the configuration layer with 

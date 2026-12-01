@@ -25,8 +25,8 @@ There are additional tests. The **fault inject tests (5 test)** examines registr
 during shipment deletion. The **lifecycleTest (1 test)** tests application lifecycle behaviour. The **concurrency test (1)** checks 
 how the system deals with two simultaneous registrations of the same manifest number. The **load test (1)** check whether
 500 requests on 20 threads had 95% assertion. The **negative test** were included within the integration and system tests.
-**PIT tests** where added to the continuous integration pipeline and check whether the tests detect small injected faults.
-(Requirements: 2, 4, 17, 18, 19, 20, 26, 31, 32)
+**PIT tests** were added to the continuous integration pipeline and check whether the tests detect small injected faults.
+**Web-layer tests** were used to verify HTTP response match the requirements. (Requirements: 2, 4, 17, 18, 19, 20, 26, 31, 32)
 
 
 Black-box testing techniques like  equivalence partitioning, boundary-value analysis and error guessing were used.
@@ -100,7 +100,7 @@ just run it.
 However, 10 tests could not be run as Testcontainers could not be resolved so S3 and DynamoDB integration using local 
 stack could not be tested. This creates a gap in the container-dependent integration scenarios and are not included in the 
 coverage figures from JaCoCo. This is relevant as mocked repository tests cannot fully demonstrate that the application 
-interacts correctly with the actual containerised storage services. Thus requirements 10, 11, 12, 13, 14, 15, 16, 27 and 29 are
+interacts correctly with the actual containerised storage services. Thus, requirements 10, 11, 12, 13, 14, 15, 16, 27 and 29 are
 only covered using mock tests and in-memory repositories.
 
 

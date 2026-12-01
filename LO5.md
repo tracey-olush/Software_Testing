@@ -16,8 +16,21 @@ requests with the same manifest number could both pass the duplicate check befor
 **Coverage**: I used JaCoCo and found a 100% instruction and branch coverage. 
 
 After the manual review, I included two automated tests to back up the review with executable evidence. (cleanupFailureDuringPersistenceFailureIsPropagated 
-and concurrentDuplicateRegistrationsAllowOnlyOneRegistration). I applied a similar review approach to other classes, 
-using my findings to find which areas needed more tests.
+and concurrentDuplicateRegistrationsAllowOnlyOneRegistration). 
+
+I also reviewed the controllers and ProblemReportAdvice both manually, by tracing how each exception type is turned into an HTTP response, and using JaCoCo. I judged it against the following criteria:
+
+**Error handling**: I found the advice maps each expected failure to a specific status and error code. Any other unexpected fails returns a generic 500 with error code = INTERNAL_ERROR.  
+
+
+**Different responsibilities**: I found that the controllers only translate between HTTP and the services, and all error formatting is in one place. That keeps failure behaviour consistent across endpoints, because every unexpected failure takes the same route.
+
+**Coverage**: I used JaCoCo and found a 100% instruction coverage for the controller package. I also check the responses were correct as coverage does not guarantee that. 
+
+After the manual review, I added unexpectedRepositoryFailureDuringRetrievalReturns500 which checks that checks that the API returns 500 with errorCode = INTERNAL_ERROR when IllegalStateException queries are made.
+
+
+I applied a similar review approach to other classes, using my findings to find which areas needed more tests.
 
 ## 5.2 Construct an appropriate CI pipeline
 I implemented a continuous integration (CI) pipeline using GitHub Actions. which is under .github/workflows/ci.yml. 

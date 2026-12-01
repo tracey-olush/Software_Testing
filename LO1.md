@@ -6,7 +6,7 @@
 2. The system must reject invalid manifest with an HTTP 400 response 
 3. The system must prevent registration of an existing manifest number 
 4. Duplicate manifests should return HTTP 409 
-5. A successful registered manifest must get a shipment reference 
+5. The system must register a valid manifest with an HTTP 201 response and get a shipment reference
 6. Carrier must submit manifests through the POST /dispatch/manifests 
 7. Tariff information must come from the external tariff service 
 8. Parcel charges must follow the pricing formula 
@@ -16,7 +16,7 @@
 12. The original manifest must be preserved byte-for-byte 
 13. The system must allow users to get the original archived manifest 
 14. The system must allow users to get a shipment with shipment reference 
-15. The system must allow users to delete existing shipments 
+15. The system must allow users to delete existing shipments with an HTTP 201 response
 16. The system must allow users to list all shipments of a carrier
 17. If there is no tariff, the system must mark a parcel Unrated but allow registration 
 18. If there is no shipment, the system should return HTTP 404 
@@ -40,11 +40,13 @@
 32. When two requests register the same manifest number at the same time, only one registration should succeed
 
 #### Qualitative Requirements
-33. The system should handle invalid inputs, missing parts and external service failures without unexpected crashes 
-34. Error handling and logging should not expose sensitive data 
-35. It should be designed so that dependencies can be replaced with mocks or tests so behaviours can be tested independently 
-36. Controllers should handle HTTP requests and responses 
-37. Meaningful names should be used for classes, methods and variables to make code easier to read
+33. The system should handle invalid inputs, missing parts and external service failures without unexpected crashes
+34. There should be no partial data after a failed step
+35. Error handling and logging should not expose sensitive data 
+36. It should be designed so that dependencies can be replaced with mocks or tests so behaviours can be tested independently 
+37. Controllers should handle HTTP requests and responses 
+38. Meaningful names should be used for classes, methods and variables to make code easier to read
+39. Error reports have error code, detail, path, occuredAt and no leaks
 
 ## 1.2 Level of Requirements
 #### Unit test 

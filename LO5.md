@@ -1,6 +1,7 @@
 # LO5
 
 ## 5.1 Identify and apply review criteria
+#### ShipmentRegistrationService
 I reviewed ShipmentRegistrationService both manually by tracing the registration sequence and using JaCoCo. I 
 judged it against the following criteria:
 
@@ -18,6 +19,7 @@ requests with the same manifest number could both pass the duplicate check befor
 After the manual review, I included two automated tests to back up the review with executable evidence. (cleanupFailureDuringPersistenceFailureIsPropagated 
 and concurrentDuplicateRegistrationsAllowOnlyOneRegistration). 
 
+#### Controllers
 I also reviewed the controllers and ProblemReportAdvice both manually, by tracing how each exception type is turned into an HTTP response, and using JaCoCo. I judged it against the following criteria:
 
 **Error handling**: I found the advice maps each expected failure to a specific status and error code. Any other unexpected fails returns a generic 500 with error code = INTERNAL_ERROR.  
@@ -28,6 +30,7 @@ I also reviewed the controllers and ProblemReportAdvice both manually, by tracin
 **Coverage**: I used JaCoCo and found a 100% instruction coverage for the controller package. I also check the responses were correct as coverage does not guarantee that. 
 
 After the manual review, I added unexpectedRepositoryFailureDuringRetrievalReturns500 which checks that checks that the API returns 500 with errorCode = INTERNAL_ERROR when IllegalStateException queries are made.
+
 
 
 I applied a similar review approach to other classes, using my findings to find which areas needed more tests.
